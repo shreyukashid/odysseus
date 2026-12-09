@@ -1,0 +1,234 @@
+{
+ "assets": [
+  {
+   "id": "a1",
+   "name": "Customer CRM data",
+   "class": "confidential",
+   "pii": true,
+   "retention": "unknown"
+  },
+  {
+   "id": "a2",
+   "name": "Analytics datasets",
+   "class": "internal",
+   "pii": false,
+   "retention": "unknown"
+  },
+  {
+   "id": "a3",
+   "name": "Source database records",
+   "class": "confidential",
+   "pii": true,
+   "retention": "unknown"
+  }
+ ],
+ "comps": [
+  {
+   "id": "gitlab",
+   "name": "GitLab CI Runner",
+   "kind": "external",
+   "zone": "third-party",
+   "tech": "CI/CD",
+   "thirdParty": true
+  },
+  {
+   "id": "cdk",
+   "name": "AWS CDK",
+   "kind": "process",
+   "zone": "internal",
+   "tech": "Infrastructure as code"
+  },
+  {
+   "id": "eks",
+   "name": "Amazon EKS w/ Kubeflow",
+   "kind": "process",
+   "zone": "internal",
+   "tech": "Kubernetes"
+  },
+  {
+   "id": "argo",
+   "name": "Argo",
+   "kind": "process",
+   "zone": "internal",
+   "tech": "Workflow engine"
+  },
+  {
+   "id": "dbt",
+   "name": "dbt",
+   "kind": "process",
+   "zone": "internal",
+   "tech": "SQL transformations"
+  },
+  {
+   "id": "redshift",
+   "name": "Amazon Redshift Cluster",
+   "kind": "datastore",
+   "zone": "internal",
+   "tech": "Data warehouse",
+   "data": [
+    "a2"
+   ]
+  },
+  {
+   "id": "s3",
+   "name": "Amazon S3 Data Buckets",
+   "kind": "datastore",
+   "zone": "internal",
+   "tech": "Object storage",
+   "data": [
+    "a1",
+    "a2",
+    "a3"
+   ]
+  },
+  {
+   "id": "appflow",
+   "name": "Amazon AppFlow Flow",
+   "kind": "process",
+   "zone": "internal",
+   "tech": "SaaS integration"
+  },
+  {
+   "id": "lakef",
+   "name": "AWS Lake Formation",
+   "kind": "process",
+   "zone": "internal",
+   "tech": "Data permissions",
+   "authz": "rbac"
+  },
+  {
+   "id": "glue",
+   "name": "AWS Glue Jobs",
+   "kind": "process",
+   "zone": "internal",
+   "tech": "ETL jobs"
+  },
+  {
+   "id": "fwm",
+   "name": "AWS Firewall Manager",
+   "kind": "gateway",
+   "zone": "internal",
+   "tech": "Firewall policies"
+  },
+  {
+   "id": "sf",
+   "name": "Salesforce",
+   "kind": "external",
+   "zone": "third-party",
+   "tech": "CRM",
+   "thirdParty": true,
+   "data": [
+    "a1"
+   ]
+  },
+  {
+   "id": "extdb",
+   "name": "External Databases",
+   "kind": "datastore",
+   "zone": "third-party",
+   "tech": "Source databases",
+   "thirdParty": true,
+   "data": [
+    "a3"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "from": "gitlab",
+   "to": "cdk",
+   "label": "Invoke",
+   "protocol": "https",
+   "data": []
+  },
+  {
+   "from": "cdk",
+   "to": "eks",
+   "label": "Deploy Infrastructure",
+   "protocol": "https",
+   "data": []
+  },
+  {
+   "from": "eks",
+   "to": "argo",
+   "label": "Runs",
+   "protocol": "https",
+   "data": []
+  },
+  {
+   "from": "argo",
+   "to": "dbt",
+   "label": "ELT",
+   "protocol": "https",
+   "data": []
+  },
+  {
+   "from": "dbt",
+   "to": "redshift",
+   "label": "Transform",
+   "protocol": "sql",
+   "data": [
+    "a2"
+   ]
+  },
+  {
+   "from": "redshift",
+   "to": "s3",
+   "label": "Redshift Spectrum",
+   "protocol": "https",
+   "data": [
+    "a2"
+   ]
+  },
+  {
+   "from": "appflow",
+   "to": "sf",
+   "label": "Read & Write Data",
+   "protocol": "https",
+   "data": [
+    "a1"
+   ]
+  },
+  {
+   "from": "appflow",
+   "to": "s3",
+   "label": "Read & Write Data",
+   "protocol": "https",
+   "data": [
+    "a1"
+   ]
+  },
+  {
+   "from": "lakef",
+   "to": "s3",
+   "label": "Secure Permissions",
+   "protocol": "https",
+   "data": []
+  },
+  {
+   "from": "glue",
+   "to": "s3",
+   "label": "Write Data",
+   "protocol": "https",
+   "data": [
+    "a3"
+   ]
+  },
+  {
+   "from": "extdb",
+   "to": "glue",
+   "label": "Pull Data",
+   "protocol": "sql",
+   "data": [
+    "a3"
+   ]
+  },
+  {
+   "from": "fwm",
+   "to": "appflow",
+   "label": "Secure",
+   "protocol": "https",
+   "data": []
+  }
+ ]
+}
