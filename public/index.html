@@ -100,6 +100,7 @@ pre{background:var(--bg);border:1px solid var(--bd);padding:8px;border-radius:7p
 <main class="card" id="out"><p class="mu">Describe your system and build a model. Issues, attack paths and a report will appear here.</p></main>
 </div>
 <script src="engine.js"></script>
+<script src="docx-export.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -655,7 +656,31 @@ function md(){
   aiOk.forEach(t=>{s+="| "+(t.title||"Untitled")+" (AI) | "+((model.comps.find(x=>x.id===t.component)||{}).name||"n/a")+" | "+(t.category||"")+" | "+t.likelihood*t.impact+" | "+t.refs.map(r=>r.id+(r.name?"":" (unverified)")).join(", ")+" | |\n"});
   return s;
 }
+// Word report: the docx library (vendor/docx.min.js, bundled, no CDN) loads only when this is first used.
+const DOCX_MIME="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+async function raster(v){
+  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error("Could not draw the "+v.key));img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(v.svg)});
+  const c=document.createElement("canvas");c.width=v.raster.w;c.height=v.raster.h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,"image/png"));if(!b)throw new Error("Could not draw the "+v.key);return new Uint8Array(await b.arrayBuffer());
+}
+async function exportWord(b){
+  const label=b.textContent;b.disabled=true;b.textContent="Building report…";$("err").textContent="";
+  try{
+    if(!window.docx)await loadScript("vendor/docx.min.js").catch(()=>{throw new Error("Could not load the Word library (vendor/docx.min.js).")});
+    ensurePos();
+    const on=packs(),fw=FW(),n=new Date(),p2=v=>String(v).padStart(2,"0");
+    const d={system:$("name").value.trim()||"Untitled system",type:$("type").value,fwKey:fw,fwName:Engine.FRAMEWORKS[fw],date:n.getFullYear()+"-"+p2(n.getMonth()+1)+"-"+p2(n.getDate()),
+      packIds:on,packNames:PACKS.filter(p=>on.includes(p[0])).map(p=>p[1]),rulesRun:Engine.RULES.filter(r=>on.includes(r.pack)).length,
+      model,A,dec,ai,extra,skipData,E:Engine,images:{}};
+    for(const v of DocxExport.visuals(d)){try{d.images[v.key]={png:await raster(v),display:v.display}}catch(e){console.warn(e)}} // a picture that fails is left out, the tables still describe it
+    const blob=await docx.Packer.toBlob(DocxExport.build(docx,d));
+    dl(DocxExport.fileName(d.system,d.date),new Blob([blob],{type:DOCX_MIME}));
+  }catch(e){$("err").textContent="Word export failed: "+(e.message||e)}
+  b.disabled=false;b.textContent=label;
+}
 function vExport(o){
+  const w=el("div","start");w.append(el("b",null,"Word report"),el("p","mu","A report you can share: summary, system diagram, risk overview, attack paths, every issue with its fix, how issues could be exploited and tested, the AI second opinion and a technical appendix."));
+  const wb=btn("Download Word report (.docx)",()=>exportWord(wb),"p");wb.style.width="auto";wb.style.marginTop="0";w.append(wb);o.append(w);
   o.append(el("p","mu","The model JSON is the source of truth: keep it in your repo and re-check it whenever the architecture changes, using the command line tool: "));
   o.append(el("pre",null,"node cli.js threat-model.json --fail-on high --framework nist53"));
   const r=el("div","row");

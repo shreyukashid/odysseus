@@ -40,6 +40,9 @@ After reading the first results, type guidance in the box at the bottom (what to
 ## If an AI reply is cut off
 Long AI replies can hit the provider's output limit (OpenAI-compatible providers often default to about 4096 tokens). The app now detects this, keeps everything the AI finished writing and shows a warning with how many items came through. To get full replies, set `LLM_MAX_TOKENS` in `.env` (see `.env.example`). The prompts also ask for compact JSON to save tokens.
 
+## Export
+The Export tab downloads the model JSON, a Markdown report, a CSV of the issues and a **Word report (.docx)**. The Word report has a cover page with risk-at-a-glance tiles, a summary with first steps, the system diagram, tables of components, security checks, connections and data, the risk heat map and charts, attack paths, every issue with its fix, how each issue is exploited and tested, the accepted AI ideas, assumptions and a technical appendix. It is built in the browser by `public/docx-export.js` using the bundled docx library (`public/vendor/docx.min.js`, MIT, docx 9.8.1). The library loads on first use, needs no internet and nothing leaves your machine. Pictures are drawn as SVG and embedded as PNG; if one cannot be drawn the tables still describe it.
+
 ## Run
 1. Node.js 18+ (no npm packages).
 2. `cp .env.example .env`, set `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` (and `LLM_BASE_URL` for other OpenAI-compatible services). Only one provider block active.
